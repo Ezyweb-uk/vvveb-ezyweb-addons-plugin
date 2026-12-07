@@ -28,7 +28,7 @@ Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
 Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, and alphabetical countries and regions at checkout.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.20
+Version: 0.21
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -44,6 +44,7 @@ use Vvveb\System\Session;
 use Vvveb\System\User\Admin;
 use Vvveb\Sql\CategorySQL;
 use Vvveb\System\Locale;
+use Vvveb\System\Component\ComponentBase;
 
 if (! defined('V_VERSION')) {
 	die('Invalid request!');
@@ -339,6 +340,53 @@ class EzywebAddons {
 
 			return [$global];
 		});
+	}
+
+	/*
+	 * Keep default language links unprefixed when the site's saved default language slug is blank.
+	 * Components compare the current language with the default slug; a blank slug made them differ,
+	 * so menus, breadcrumbs and other component links got /en/ added. Runs as components are built,
+	 * fills the blank slug from the site language_id (or the default language) in the shared global
+	 * and in the component's own options. Does nothing when the slug is set or "Include url slug" is on.
+	 */
+	private function defaultLanguageLinks(): void {
+		$fix = function ($options) {
+			$global = &ComponentBase::$global;
+
+			if (! $global || ! empty($global['default_lang_slug']) || ($global['default_language'] ?? '') !== '') {
+				//still correct the options of a component built before the fix ran
+				if (isset($options['default_language']) && $options['default_language'] === '' && ($global['default_language'] ?? '') !== '') {
+					$options['default_language'] = $global['default_language'];
+				}
+
+				return [$options];
+			}
+
+			//core uses "en" for the current language when the slug is blank, match it
+			$slug = self::defaultLanguageSlug($global) ?: 'en';
+
+			$languages = Locale::availableLanguages();
+			$global['default_language'] = $slug;
+
+			//core falls back to "en" for the current language when the slug is blank
+			if (($global['language'] ?? '') === '' || ! isset($languages[$global['language']])) {
+				$global['language'] = $slug;
+			}
+
+			if (array_key_exists('default_language', $options)) {
+				$options['default_language'] = $slug;
+			}
+
+			if (array_key_exists('language', $options) && (($options['language'] ?? '') === '' || ! isset($languages[$options['language']]))) {
+				$options['language'] = $global['language'];
+			}
+
+			return [$options];
+		};
+
+		foreach (['Menu', 'Site', 'Breadcrumb', 'Comments', 'Language'] as $component) {
+			Event::on('Vvveb\\Component\\' . $component, '__construct', __CLASS__ . 'deflang', $fix);
+		}
 	}
 
 	/*
@@ -1267,6 +1315,7 @@ class EzywebAddons {
 
 		if ($this->settings['default_lang_redirect']) {
 			$this->defaultLanguageRedirect();
+			$this->defaultLanguageLinks();
 		}
 
 		if ($this->settings['canonical']) {

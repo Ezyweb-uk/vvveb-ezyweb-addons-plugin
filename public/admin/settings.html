@@ -158,7 +158,7 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-lang-redirect" name="settings[default_lang_redirect]" value="1" data-v-setting-check="default_lang_redirect">
                     <label class="form-check-label" for="ezy-lang-redirect">Redirect default language addresses</label>
                   </div>
-                  <small class="text-muted d-block mb-3">Permanently redirects <code>/en/mypage</code> to <code>/mypage</code>, so each page has one address. Also redirects prefixes that aren't an active language, e.g. <code>/xx/mypage</code>. Other active languages such as <code>/fr/mypage</code> are not changed. Only applies while "Include url slug" is off in Settings › Site.</small>
+                  <small class="text-muted d-block mb-3">Permanently redirects <code>/en/mypage</code> to <code>/mypage</code>, so each page has one address. Also redirects prefixes that aren't an active language, e.g. <code>/xx/mypage</code>. Other active languages such as <code>/fr/mypage</code> are not changed. Also keeps menu, breadcrumb and other default language links without <code>/en/</code> when the site's saved default language slug is blank. Only applies while "Include url slug" is off (Settings › Sites › edit the site › Local tab, next to Default Language).</small>
 
                   <div class="form-check form-switch">
                     <input type="hidden" name="settings[canonical]" value="0">

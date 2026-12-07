@@ -67,7 +67,9 @@ need. No core files are changed.
 
 - **Redirect default language addresses:** a 301 from `/en/mypage` to `/mypage` (query string kept), and from
   prefixes that aren't an active language. Active languages such as `/fr/` and form posts are left alone. Only while
-  "Include url slug" is off. For [#520](https://github.com/givanz/Vvveb/issues/520).
+  "Include url slug" is off (Settings › Sites › edit the site › Local tab). For [#520](https://github.com/givanz/Vvveb/issues/520).
+  The same switch keeps menu, breadcrumb and other default language links unprefixed when the site's saved default
+  language slug is blank (core then treats the default language as a different language and adds `/en/`).
 - **Fill the canonical tag:** fills the theme's empty `<link rel="canonical">` with the page's full address (no query
   string). With the bundled SEO plugin active, its canonical URL is used, and the page still gets exactly one tag.
   For [#520](https://github.com/givanz/Vvveb/issues/520).
@@ -160,7 +162,9 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
-- **0.20** (2026-11-24): current release, tested with Vvveb 1.0.9.0 and the Oct 2026 Landing theme. Copyright notice
+- **0.21** (2026-12-07): "Redirect default language addresses" also keeps menu and other default language links
+  without `/en/` when the site's default language slug is saved blank.
+- **0.20** (2026-11-24): release, tested with Vvveb 1.0.9.0 and the Oct 2026 Landing theme. Copyright notice
   and LICENSE added. Earlier versions were development releases.
 
 ## Licence
