@@ -28,6 +28,10 @@ need. No core files are changed.
 - **Protect admins' site access, status and role:** keeps each admin's site access, status and role exactly as set in
   Admin users: they only change when an admin who can edit other admin users saves them there. Recommended on
   Vvveb 1.0.9.0 for sites with more than one admin.
+- **Expand and collapse sub-categories:** in Vvveb 1.0.9.0, Products › Categories and Posts › Categories show the
+  button that opens a category's sub-categories as an empty square (its icon font is missing), and the expand all
+  button above the list does nothing. With this on, the square becomes an arrow and the button expands or collapses
+  the whole list. Fix for [#552](https://github.com/givanz/Vvveb/issues/552); turn off once core is fixed.
 
 ### Shop listings and search
 
@@ -35,6 +39,9 @@ need. No core files are changed.
   vendor pages; `?limit=` (1–100) in the address also works.
 - **Category pages include products from sub-categories:** a category page also lists the products of all its
   sub-categories (each product once).
+- **Full category path in breadcrumbs:** category and product page breadcrumbs include the parent categories, each
+  linked: `Home / Shop / Mk1 Escort / Trim` instead of `Home / Shop / Trim`. Works with any theme that uses Vvveb's
+  breadcrumb component. Suggested for core in [#556](https://github.com/givanz/Vvveb/issues/556).
 - **Show products in shop search results:** Vvveb 1.0.9.0 finds products for a search but never shows them on the
   search page or in the live search box. Also stops search text containing `-`, `'`, `"` or `:` breaking the
   search page. Fix for [#544](https://github.com/givanz/Vvveb/issues/544) (points 2 and 3); turn off once core is fixed.
@@ -73,6 +80,10 @@ need. No core files are changed.
 - **Fill the canonical tag:** fills the theme's empty `<link rel="canonical">` with the page's full address (no query
   string). With the bundled SEO plugin active, its canonical URL is used, and the page still gets exactly one tag.
   For [#520](https://github.com/givanz/Vvveb/issues/520).
+- **Use category meta titles:** category and tag pages use the Meta title from the category form as the page
+  `<title>` (followed by the site title as usual), e.g. "Mk1 Escort Trim - My shop" for a category named Trim.
+  Categories without a meta title keep their name. Vvveb 1.0.9.0 ignores the field. Fix for
+  [#555](https://github.com/givanz/Vvveb/issues/555); turn off once core is fixed.
 
 ### Shop front fixes
 
@@ -152,6 +163,12 @@ Settings are stored per site. Saving clears the cache and page cache.
 
 - **Admin site access, status and role:** listens to the database driver's `execute` event (`Vvveb\System\Db\Sqlite|Mysqli|Pgsql`, fired with `$sql, $params` before every query). For `UPDATE admin` the row is in `$params['admin']`, so when it contains `site_access`, `status` or `role_id` the plugin looks up the target admin by the update's `admin_id`/`email`/`username` and puts the stored values back, unless the request is the admin user form (`admin/user` `save`) saved by an admin with `edit_other_admin`. Inserts (new admins) are untouched.
 
+- **Category breadcrumbs:** core's `Breadcrumb` component adds only the current category (category pages) or the product's first category (product pages, `CategorySQL::getCategory()` with `limit 1`). The plugin keeps the component's options from its `__construct` event (priority 2000), then on its `results` event follows `taxonomy_item.parent_id` up from that category (current language, loop-guarded, at most 20 levels) and inserts each parent before it, linked with `url('product/category/index', …)` and the same language/absoluteURL options core uses. On product pages it repeats core's category lookup and only changes the trail when the crumb matches it. Other pages are untouched.
+
+- **Category meta titles:** core's `Category::index()` sets `$category['title']` to the name plus " - " and the site title, and `content/category.tpl` (imported by `product/category.tpl`) prints it in `<title>`; `meta_title` is never read. The plugin listens to `index:after` on `Vvveb\Controller\Product\Category` and `Content\Category` (tag controllers extend them and keep their event class), which passes the category as fetched (`SELECT *`, so `meta_title` is there), and replaces the name at the start of the title with the meta title, keeping core's suffix.
+
+- **Admin category trees:** the tree is jquery.nestable. Its expand/collapse buttons (`button[data-action]`) are drawn by `jquery.nestable.css` with the Line Awesome icon font (`content: "\f107"`), which the 1.0.9.0 admin no longer loads, so browsers show a missing-glyph square (or nothing); and the page's `toggleAll()` reads `btn.querySelector("i").className`, but the button now holds an `<svg>`, so it throws. On `module=product/categories` and `content/categories`, `admin/template/category-tree.tpl` appends `admin/assets/category-tree.css` and `.js` inline at the end of `<body>` (after the page script). The CSS draws the arrows as Tabler chevrons with a CSS mask (right when closed, down when open); the JS replaces `window.toggleAll` with one that calls nestable `expandAll` when any category is closed, otherwise `collapseAll`, turns the button's chevron and sets its title. No core files change.
+
 Settings are stored with `setSetting('ezyweb_addons', …)` per site. Saving clears the cache and page cache.
 
 - **Alphabetical countries and regions:** core's `CountrySQL`/`RegionSQL` `getAll()` order by status then id. On `checkout/*` and `user/*` pages a `View` `render` hook sorts `$view->countries` and `$view->regions` by name just before the template draws them. For the regions endpoint (`checkout/checkout`, `action=regions`, JSON, called by checkout.js when the country changes), an `init:after` hook adds a `Response` output filter that decodes core's JSON, sorts it and encodes it again. Names are compared with `Collator` (root locale, primary strength: case and accents ignored) when the intl extension is installed, otherwise lower-cased and transliterated to ASCII. Core still builds the lists; only the order changes. The same sort in core is a one-line `ORDER BY` change in `admin/sql/*/country.sql` and `region.sql`, which would also cover the admin.
@@ -162,6 +179,9 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
+- **0.22** (2026-12-09): "Expand and collapse sub-categories" for Products › Categories and Posts › Categories
+  in the admin, "Full category path in breadcrumbs" for shop category and product pages, and "Use category meta
+  titles".
 - **0.21** (2026-12-07): "Redirect default language addresses" also keeps menu and other default language links
   without `/en/` when the site's default language slug is saved blank.
 - **0.20** (2026-11-24): release, tested with Vvveb 1.0.9.0 and the Oct 2026 Landing theme. Copyright notice

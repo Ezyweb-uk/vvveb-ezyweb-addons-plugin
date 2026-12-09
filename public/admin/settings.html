@@ -135,6 +135,18 @@
 
               <div class="feature card mb-3">
                 <div class="card-body">
+                  <h6 class="card-title">Admin categories</h6>
+                  <div class="form-check form-switch">
+                    <input type="hidden" name="settings[admin_category_tree]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-admin-category-tree" name="settings[admin_category_tree]" value="1" data-v-setting-check="admin_category_tree">
+                    <label class="form-check-label" for="ezy-admin-category-tree">Expand and collapse sub-categories</label>
+                  </div>
+                  <small class="text-muted">In Vvveb 1.0.9.0, on Products › Categories and Posts › Categories, the button that opens a category's sub-categories shows an empty square instead of an arrow (its icon font is missing), and the expand all button above the list does nothing. With this on, the square becomes an arrow, and the button expands or collapses the whole list. Turn off once core is fixed.</small>
+                </div>
+              </div>
+
+              <div class="feature card mb-3">
+                <div class="card-body">
                   <h6 class="card-title">Shop listings</h6>
                   <label class="form-label" for="ezy-shop-limit">Products per page on shop, category, tag, manufacturer and vendor pages</label>
                   <input class="form-control" type="number" min="0" max="100" step="1" id="ezy-shop-limit" name="settings[shop_products_limit]" data-v-setting="shop_products_limit">
@@ -146,6 +158,12 @@
                     <label class="form-check-label" for="ezy-subcategory-products">Category pages include products from sub-categories</label>
                   </div>
                   <small class="text-muted">A category page lists the products in that category and in all of its sub-categories (any depth), each product once, so a parent category with no products of its own no longer shows "No products to display". Sorting, filters and paging still work. Other product blocks on the page are not changed. Replaces the separate Sub-category products plugin: deactivate that plugin when this is on.</small>
+                  <div class="form-check form-switch mt-3">
+                    <input type="hidden" name="settings[category_breadcrumb]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-category-breadcrumb" name="settings[category_breadcrumb]" value="1" data-v-setting-check="category_breadcrumb">
+                    <label class="form-check-label" for="ezy-category-breadcrumb">Full category path in breadcrumbs</label>
+                  </div>
+                  <small class="text-muted">Category and product page breadcrumbs include the parent categories, each linked, e.g. Home / Shop / Mk1 Escort / Trim instead of Home / Shop / Trim. Vvveb shows only the current category. Works with any theme that uses Vvveb's breadcrumb component.</small>
                 </div>
               </div>
 
@@ -165,7 +183,14 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-canonical" name="settings[canonical]" value="1" data-v-setting-check="canonical">
                     <label class="form-check-label" for="ezy-canonical">Fill the canonical tag</label>
                   </div>
-                  <small class="text-muted">The theme's <code>&lt;link rel="canonical"&gt;</code> is empty. This fills it with the page's full address, without the query string. If the bundled SEO plugin is active, its canonical address is used instead, and the page still gets exactly one canonical tag.</small>
+                  <small class="text-muted d-block mb-3">The theme's <code>&lt;link rel="canonical"&gt;</code> is empty. This fills it with the page's full address, without the query string. If the bundled SEO plugin is active, its canonical address is used instead, and the page still gets exactly one canonical tag.</small>
+
+                  <div class="form-check form-switch">
+                    <input type="hidden" name="settings[category_meta_title]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-category-meta-title" name="settings[category_meta_title]" value="1" data-v-setting-check="category_meta_title">
+                    <label class="form-check-label" for="ezy-category-meta-title">Use category meta titles</label>
+                  </div>
+                  <small class="text-muted">Category and tag pages use the category's Meta title as the page title, followed by the site title as usual, e.g. "Mk1 Escort Trim - My shop" for the category named Trim. Categories with no meta title keep their name. Vvveb 1.0.9.0 always uses the name and ignores the Meta title field.</small>
                 </div>
               </div>
 

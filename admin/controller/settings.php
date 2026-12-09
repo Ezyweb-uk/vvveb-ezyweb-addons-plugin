@@ -60,6 +60,9 @@ class Settings extends Base {
 				'alphabetical_locations' => empty($post['alphabetical_locations']) ? 0 : 1,
 				'edit_save_fix'         => empty($post['edit_save_fix']) ? 0 : 1,
 				'admin_access_guard'    => empty($post['admin_access_guard']) ? 0 : 1,
+				'admin_category_tree'   => empty($post['admin_category_tree']) ? 0 : 1,
+				'category_breadcrumb'   => empty($post['category_breadcrumb']) ? 0 : 1,
+				'category_meta_title'   => empty($post['category_meta_title']) ? 0 : 1,
 			];
 
 			foreach ($settings as $key => $value) {

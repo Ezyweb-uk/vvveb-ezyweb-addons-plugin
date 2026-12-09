@@ -1,0 +1,46 @@
+/*
+ * Ezyweb Addons for Vvveb
+ * Copyright (C) 2026  Ezyweb.uk
+ * Licensed under the GNU Affero General Public License v3 or later, see the LICENSE file
+ *
+ * Admin category trees: jquery.nestable.css draws the expand/collapse arrows with the
+ * Line Awesome font, which the admin no longer loads, so the buttons show an empty square.
+ * Draw them as chevrons (same Tabler paths as the admin icons.svg) with a CSS mask.
+ */
+#taxonomies .dd-item > button[data-action]:before {
+	content: '';
+	font-family: inherit;
+	top: 50%;
+	left: 50%;
+	width: 16px;
+	height: 16px;
+	margin: -8px 0 0 -8px;
+	background-color: var(--bs-body-color);
+	opacity: .7;
+	-webkit-mask: var(--ezy-chevron) center / contain no-repeat;
+	mask: var(--ezy-chevron) center / contain no-repeat;
+}
+
+#taxonomies .dd-item > button.dd-expand:before {
+	--ezy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6l-6 6'/%3E%3C/svg%3E");
+}
+
+#taxonomies .dd-item > button.dd-collapse:before {
+	--ezy-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");
+}
+
+#taxonomies .dd-item > button[data-action]:hover:before {
+	background-color: var(--bs-link-color);
+	opacity: 1;
+}
+
+#taxonomies .dd-item > button[data-action]:focus-visible {
+	outline: 2px solid var(--bs-link-color);
+	outline-offset: -2px;
+	border-radius: 4px;
+}
+
+/* expand / collapse all button above the tree: point the chevron up when everything is open */
+#taxonomies button.ezy-tree-open .svg-icon {
+	transform: rotate(180deg);
+}

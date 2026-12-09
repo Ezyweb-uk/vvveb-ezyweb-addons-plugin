@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, and alphabetical countries and regions at checkout.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, and category meta titles as page titles.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.21
+Version: 0.22
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -75,6 +75,9 @@ class EzywebAddons {
 		'alphabetical_locations' => 0, //checkout and account address forms list countries and regions alphabetically (core lists them by id)
 		'edit_save_fix'          => 0, //save status, price etc. of products/posts created by other admins (1.0.9.0 only saves their content)
 		'admin_access_guard'     => 0, //keep admins' site access, status and role unless changed on the admin user form by an admin who can edit other admins
+		'admin_category_tree'    => 0, //admin > Products/Posts > Categories: visible expand/collapse arrows and a working expand all button
+		'category_breadcrumb'    => 0, //shop category and product page breadcrumbs include the parent categories
+		'category_meta_title'    => 0, //category and tag pages use the meta title (when filled in) for the page <title>
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -100,6 +103,28 @@ class EzywebAddons {
 
 	private static function clamp(mixed $value, int $max): int {
 		return max(0, min($max, (int)$value));
+	}
+
+	/* admin category trees: expand/collapse arrows and expand all (Vvveb 1.0.9.0 admin) */
+	const CATEGORY_TREE_MODULES = ['product/categories', 'content/categories'];
+
+	private function categoryTree(): void {
+		View::getInstance()->getTemplateEngineInstance()->loadTemplateFile(__DIR__ . '/admin/template/category-tree.tpl');
+	}
+
+	/* the css and js inlined at the end of the categories page (called from the compiled template) */
+	public static function categoryTreeAssets(): string {
+		$html = '';
+
+		foreach (['css' => 'style', 'js' => 'script'] as $ext => $tag) {
+			$file = __DIR__ . '/admin/assets/category-tree.' . $ext;
+
+			if (is_file($file)) {
+				$html .= '<' . $tag . ' id="ezyweb-category-tree-' . $ext . '">' . "\n" . file_get_contents($file) . '</' . $tag . '>' . "\n";
+			}
+		}
+
+		return $html;
 	}
 
 	/* SKU on admin order details */
@@ -264,6 +289,153 @@ class EzywebAddons {
 
 			return [$options];
 		});
+	}
+
+	/*
+	 * Shop breadcrumbs with the full category path: Home / Shop / Category / Sub-category.
+	 * Core's Breadcrumb component adds only the current category (category pages) or the
+	 * product's first category (product pages). Its results event gets the finished trail;
+	 * the parents are found by following taxonomy_item.parent_id and inserted before that
+	 * category. Links are built like core's (same language and absoluteURL options).
+	 */
+	private static array $breadcrumbOptions = [];
+
+	private static function categoryAncestors(int $id, int $languageId): array {
+		$db     = Db::getInstance();
+		$prefix = defined('DB_PREFIX') ? DB_PREFIX : '';
+		$chain  = [];
+		$seen   = [$id => true];
+		$id     = self::categoryParent($db, $prefix, $id, $languageId)['parent_id'] ?? 0;
+
+		//walk up from the parent, at most 20 levels, stopping on a loop
+		while ($id > 0 && ! isset($seen[$id]) && count($chain) < 20) {
+			$seen[$id] = true;
+			$row       = self::categoryParent($db, $prefix, $id, $languageId);
+
+			if (! $row) {
+				break;
+			}
+
+			if (($row['slug'] ?? '') !== '' && ($row['name'] ?? '') !== '') {
+				array_unshift($chain, ['name' => $row['name'], 'slug' => $row['slug']]);
+			}
+
+			$id = (int)$row['parent_id'];
+		}
+
+		return $chain;
+	}
+
+	private static function categoryParent(object $db, string $prefix, int $id, int $languageId): ?array {
+		$result = $db->query('SELECT ti.parent_id, c.name, c.slug FROM ' . $prefix . 'taxonomy_item ti LEFT JOIN ' . $prefix . 'taxonomy_item_content c ON (c.taxonomy_item_id = ti.taxonomy_item_id AND c.language_id = ' . (int)$languageId . ') WHERE ti.taxonomy_item_id = ' . (int)$id);
+		$rows   = $result ? ($db->fetchAll($result) ?: []) : [];
+
+		return $rows ? ['parent_id' => (int)$rows[0]['parent_id'], 'name' => (string)($rows[0]['name'] ?? ''), 'slug' => (string)($rows[0]['slug'] ?? '')] : null;
+	}
+
+	private function categoryBreadcrumb(): void {
+		//keep the component's options (language, absoluteURL) to build links the way core does
+		Event::on('Vvveb\Component\Breadcrumb', '__construct', __CLASS__ . 'crumb', function ($options) {
+			self::$breadcrumbOptions = $options;
+
+			return [$options];
+		}, 2000);
+
+		Event::on('Vvveb\Component\Breadcrumb', 'results', __CLASS__ . 'crumb', function ($results) {
+			$module = strtolower((string)FrontController::getModuleName());
+			$module = preg_replace('@/index$@', '', $module);
+			$trail  = $results['breadcrumb'] ?? null;
+
+			if (! is_array($trail) || count($trail) < 2 || ! in_array($module, ['product/category', 'product/product'])) {
+				return [$results];
+			}
+
+			$request    = Request::getInstance();
+			$global     = ComponentBase::$global;
+			$options    = self::$breadcrumbOptions + $global;
+			$languageId = (int)($options['language_id'] ?? $global['language_id'] ?? 1);
+
+			if ($module == 'product/category') {
+				//[Home, Shop, current category]
+				$categoryId = (int)($request->get['category_id'] ?? 0);
+				$position   = count($trail) - 1;
+			} else {
+				//[Home, (Shop), product's category, product]: the same lookup core used for the category crumb
+				$productId = (int)($request->get['product_id'] ?? 0);
+				$position  = count($trail) - 2;
+
+				if (! $productId || $position < 1 || empty($trail[$position]['url'])) {
+					return [$results];
+				}
+
+				$category   = (new CategorySQL())->getCategory(['product_id' => $productId, 'limit' => 1, 'type' => 'categories', 'post_type' => 'product'] + $global);
+				$categoryId = (int)($category['taxonomy_item_id'] ?? 0);
+
+				if (! $categoryId || ($category['name'] ?? null) !== ($trail[$position]['text'] ?? null)) {
+					return [$results]; //not the crumb core added, leave the trail alone
+				}
+			}
+
+			if (! $categoryId) {
+				return [$results];
+			}
+
+			$ancestors = self::categoryAncestors($categoryId, $languageId);
+
+			if (! $ancestors) {
+				return [$results];
+			}
+
+			$urlOptions = [];
+
+			if (isset($options['absoluteURL'])) {
+				$urlOptions += ['host' => SITE_URL, 'scheme' => $_SERVER['REQUEST_SCHEME'] ?? 'http'];
+			}
+
+			if ((($options['default_language'] ?? '') != ($options['language'] ?? '')) || ! empty($global['default_lang_slug'])) {
+				$urlOptions += ['language' => $options['language']];
+			}
+
+			$crumbs = [];
+
+			foreach ($ancestors as $ancestor) {
+				$crumbs[] = ['text' => $ancestor['name'], 'url' => \Vvveb\url('product/category/index', ['slug' => $ancestor['slug']] + $urlOptions)];
+			}
+
+			array_splice($trail, $position, 0, $crumbs);
+			$results['breadcrumb'] = $trail;
+
+			return [$results];
+		});
+	}
+
+	/*
+	 * Category and tag meta titles. Core's Category::index() sets the page <title> to the name
+	 * plus " - " and the site title, and never reads taxonomy_item_content.meta_title. Its
+	 * index:after event passes the category (fetched with SELECT *, so meta_title is there):
+	 * the name at the start of the title is swapped for the meta title, keeping core's suffix.
+	 * Product and post tags inherit these controllers' event class names.
+	 */
+	private function categoryMetaTitle(): void {
+		$fix = function ($category, $type) {
+			$meta = trim((string)($category['meta_title'] ?? ''));
+			$name = (string)($category['name'] ?? '');
+
+			if ($meta === '' || ! is_array($category)) {
+				return [$category, $type];
+			}
+
+			$title  = (string)($category['title'] ?? $name);
+			$suffix = ($name !== '' && str_starts_with($title, $name)) ? substr($title, strlen($name)) : '';
+
+			$category['title'] = $meta . $suffix;
+
+			return [$category, $type];
+		};
+
+		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
+			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
+		}
 	}
 
 	/*
@@ -1276,6 +1448,10 @@ class EzywebAddons {
 			$this->adminAccessGuard();
 		}
 
+		if (in_array($module, self::CATEGORY_TREE_MODULES) && $this->settings['admin_category_tree']) {
+			$this->categoryTree();
+		}
+
 		if ($module == 'order/order' && $this->settings['order_sku']) {
 			$this->orderSku();
 		}
@@ -1294,6 +1470,14 @@ class EzywebAddons {
 
 		if ($this->settings['subcategory_products']) {
 			$this->subcategoryProducts();
+		}
+
+		if ($this->settings['category_breadcrumb']) {
+			$this->categoryBreadcrumb();
+		}
+
+		if ($this->settings['category_meta_title']) {
+			$this->categoryMetaTitle();
 		}
 
 		if ($this->settings['region_optional']) {
