@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, and item prices in order emails.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, item prices in order emails, and an optional address line 2 at checkout.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.25
+Version: 0.26
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -81,6 +81,7 @@ class EzywebAddons {
 		'product_title_fix'      => 0, //product page <title>: the site title once, only when it fits (1.0.9.0 adds it twice)
 		'page_builder_subfolders' => 0, //page builder: templates two folders deep (email/order/new.html) open and save in their own folder
 		'order_product_prices'    => 0, //order emails and account order page: formatted item prices (core only formats the item tax)
+		'address_2_optional'      => 0, //checkout: address line 2 may be left empty (core requires it)
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -439,6 +440,56 @@ class EzywebAddons {
 		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
 			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
 		}
+	}
+
+	/*
+	 * Address line 2 optional at checkout (switch address_2_optional). Core's
+	 * app/validate/checkout_billing.php and checkout_shipping.php require address_2 "not empty",
+	 * so a customer with no second line must type something (often line 1 again). The Validator
+	 * has no hook, reports a missing field as "is empty", and its notEmpty rule only rejects '',
+	 * false and null. So on the checkout POST an empty line 2 is set to a single space (passes),
+	 * and on Checkout "add" (just before the order is saved) a blank line 2 is saved as ''.
+	 * The form itself is redrawn from $_POST, which keeps the empty value.
+	 * address-2-optional.tpl drops "required" from the line 2 inputs.
+	 */
+	private function address2Optional(): void {
+		Event::on('Vvveb\\Controller\\Base', 'init:after', __CLASS__ . 'address2', function ($global) {
+			$module  = preg_replace('@/index$@', '', strtolower(FrontController::getModuleName()));
+			$request = Request::getInstance();
+
+			if ($module === 'checkout/checkout' && ! empty($request->post)) {
+				foreach (['billing_address', 'shipping_address'] as $key) {
+					if (isset($request->post[$key]) && is_array($request->post[$key])
+						&& trim((string)($request->post[$key]['address_2'] ?? '')) === '') {
+						$request->post[$key]['address_2'] = ' ';
+					}
+				}
+			}
+
+			return [$global];
+		});
+
+		Event::on('Vvveb\\Controller\\Checkout\\Checkout', 'add', __CLASS__ . 'address2save', function ($checkoutInfo) {
+			if (is_array($checkoutInfo)) {
+				foreach (['billing', 'shipping'] as $prefix) {
+					if (isset($checkoutInfo[$prefix . '_address_2']) && trim((string)$checkoutInfo[$prefix . '_address_2']) === '') {
+						$checkoutInfo[$prefix . '_address_2'] = '';
+					}
+
+					if (isset($checkoutInfo[$prefix . '_address']['address_2']) && trim((string)$checkoutInfo[$prefix . '_address']['address_2']) === '') {
+						$checkoutInfo[$prefix . '_address']['address_2'] = '';
+					}
+				}
+			}
+
+			return [$checkoutInfo];
+		});
+
+		Event::on('Vvveb\\System\\Core\\View', 'compile:after', __CLASS__ . 'address2tpl', function ($template, $filename, $tplFile, $templateEngine, $view) {
+			$templateEngine->loadTemplateFile(__DIR__ . '/app/template/address-2-optional.tpl');
+
+			return [$template, $filename, $tplFile, $templateEngine, $view];
+		}, 2000);
 	}
 
 	/*
@@ -1653,6 +1704,10 @@ class EzywebAddons {
 
 		if ($this->settings['region_optional']) {
 			$this->regionOptional();
+		}
+
+		if ($this->settings['address_2_optional']) {
+			$this->address2Optional();
 		}
 
 		if ($this->settings['alphabetical_locations']) {

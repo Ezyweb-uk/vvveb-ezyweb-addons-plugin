@@ -76,6 +76,8 @@ need. No core files are changed.
   theme's placeholder option to be `selected`.
 - **Region only required when the country has regions:** customers from countries without (active) regions, such
   as Jersey, Gibraltar or Singapore, can place an order; Vvveb 1.0.9.0 always requires a region.
+- **Address line 2 optional:** Vvveb 1.0.9.0 rejects a checkout with an empty address line 2, so customers with no
+  second line type something (often line 1 again). With this on, line 2 can be left empty.
 - **Countries and regions in alphabetical order:** Vvveb lists them by id, so later additions are out of order (e.g.
   County Antrim to County Tyrone after Wrexham). Sorts them by name (ignoring case and accents) on the checkout and
   account address forms, including the regions loaded when the country changes.
@@ -179,6 +181,7 @@ Settings are stored per site. Saving clears the cache and page cache.
 
 - **Category breadcrumbs:** core's `Breadcrumb` component adds only the current category (category pages) or the product's first category (product pages, `CategorySQL::getCategory()` with `limit 1`). The plugin keeps the component's options from its `__construct` event (priority 2000), then on its `results` event follows `taxonomy_item.parent_id` up from that category (current language, loop-guarded, at most 20 levels) and inserts each parent before it, linked with `url('product/category/index', …)` and the same language/absoluteURL options core uses. On product pages it repeats core's category lookup and only changes the trail when the crumb matches it. Other pages are untouched.
 
+- **Address line 2 optional:** core `app/validate/checkout_billing.php` / `checkout_shipping.php` require `address_2` not empty; the Validator has no hook, reports a missing field as empty, and `notEmpty` only rejects `''`, `false` and `null`. On the checkout POST (`Vvveb\Controller\Base` `init:after`, before the controller validates) an empty line 2 becomes a single space, and on `Vvveb\Controller\Checkout\Checkout` `add` (just before the order is saved) a blank line 2 is saved as an empty string. The form is redrawn from `$_POST`, so it stays empty. `app/template/address-2-optional.tpl` removes `required` from `#billing_address_2` and `#shipping_shipping_address_2` (Landing's ids).
 - **Order item prices:** listens to `results` on `Vvveb\Component\Order` (`app/component/order.php`, fired at the end of `results()`; front end and admin, since status-change emails can be sent from the admin) and adds the four formatted values to every item where they aren't set. Order products store `price` (unit), `total` (price × quantity, no tax) and `tax` (line tax), as `system/cart/cart.php` writes them.
 - **Page builder sub-folders:** core `getTemplateList()` (`system/functions/themes.php`) gives each template its top folder and bare file name (`folder` "email", `filename` "new.html" for `email/order/new.html`), and the page builder's `save()` writes to `folder/filename`; `backup()` finds no file there, hence "Error saving revision!". Names are `folder-file`, so deeper templates with the same file name as one a folder up are overwritten in the list. On `module=editor/page-builder` the plugin listens to `loadTemplateList` on `Vvveb\Controller\Editor\PageBuilder` (fired after the cached list is read), removes the entries of files two folders deep and adds them again from a glob of the theme folder, with `filename` relative to the top folder (`order/new.html`) and the name and title from the whole path (`email-order-new`, "Order new"). The top `folder` stays, so the file tree is unchanged. This is the same data as the core fix, so the switch does no harm once core is fixed.
 - **Product page titles:** `Product::index()` sets the title to the name plus " - " and the site title, then its SEO length check adds the site title again when the result is under 70 characters (`content/post.php` has only the length check). The plugin listens to `index:after` on `Vvveb\Controller\Product\Product`, which passes the language content with the name, and rebuilds the title with the post/page rule: the name, plus " - " and the site title when the name and site title together are under 70 characters; names over 70 characters are shortened at a word.
@@ -196,6 +199,7 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
+- **0.26** (2026-12-18): "Address line 2 optional".
 - **0.25** (2026-12-18): "Item prices in order emails and the account order page".
 - **0.24** (2026-12-18): "Save templates in sub-folders to their own folder" for the page builder.
 - **0.23** (2026-12-14): "Fix product page titles".

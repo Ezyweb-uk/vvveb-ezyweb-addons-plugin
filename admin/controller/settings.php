@@ -66,6 +66,7 @@ class Settings extends Base {
 				'product_title_fix'     => empty($post['product_title_fix']) ? 0 : 1,
 				'page_builder_subfolders' => empty($post['page_builder_subfolders']) ? 0 : 1,
 				'order_product_prices'  => empty($post['order_product_prices']) ? 0 : 1,
+				'address_2_optional'    => empty($post['address_2_optional']) ? 0 : 1,
 			];
 
 			foreach ($settings as $key => $value) {

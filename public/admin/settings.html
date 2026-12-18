@@ -291,6 +291,13 @@
                   <small class="text-muted">Vvveb requires a region for every checkout address, so customers from a country with no regions (e.g. Jersey, Guernsey, Isle of Man, Gibraltar), or whose regions are all disabled in Settings › Regions, can't place an order. With this on, the Region field is hidden and not required for those countries, and the order is saved with no region (0, as used by tax and shipping zones for "the whole country"). Countries with active regions still require one.</small>
 
                   <div class="form-check form-switch mt-3">
+                    <input type="hidden" name="settings[address_2_optional]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-address-2-optional" name="settings[address_2_optional]" value="1" data-v-setting-check="address_2_optional">
+                    <label class="form-check-label" for="ezy-address-2-optional">Address line 2 optional</label>
+                  </div>
+                  <small class="text-muted">Vvveb 1.0.9.0 rejects a checkout with an empty address line 2 ("Billing address address 2 must not be empty"), so customers with no second line have to type something, often the first line again. With this on, line 2 can be left empty in the billing and shipping addresses, and the checkout no longer marks it required.</small>
+
+                  <div class="form-check form-switch mt-3">
                     <input type="hidden" name="settings[alphabetical_locations]" value="0">
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-alphabetical-locations" name="settings[alphabetical_locations]" value="1" data-v-setting-check="alphabetical_locations">
                     <label class="form-check-label" for="ezy-alphabetical-locations">Countries and regions in alphabetical order</label>
