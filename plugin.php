@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, and category meta titles as page titles.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, and product page titles without a repeated site title.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.22
+Version: 0.23
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -78,6 +78,7 @@ class EzywebAddons {
 		'admin_category_tree'    => 0, //admin > Products/Posts > Categories: visible expand/collapse arrows and a working expand all button
 		'category_breadcrumb'    => 0, //shop category and product page breadcrumbs include the parent categories
 		'category_meta_title'    => 0, //category and tag pages use the meta title (when filled in) for the page <title>
+		'product_title_fix'      => 0, //product page <title>: the site title once, only when it fits (1.0.9.0 adds it twice)
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -436,6 +437,41 @@ class EzywebAddons {
 		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
 			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
 		}
+	}
+
+	/*
+	 * Product page titles. Core's Product::index() appends " - " and the site title to the
+	 * product name, then its length check appends it again when the result is under 70
+	 * characters, so short names get "Name - Site - Site" and longer ones are cut to 70
+	 * characters through the site title. content/post.php only has the length check.
+	 * index:after passes the product's language content (name still there): the title is
+	 * rebuilt with the same rule as posts and pages.
+	 */
+	private function productTitleFix(): void {
+		Event::on('Vvveb\\Controller\\Product\\Product', 'index:after', __CLASS__ . 'producttitle', function ($content, $languageContent, $language, $slug) {
+			$name = trim((string)($languageContent['name'] ?? ''));
+
+			if (! is_array($languageContent) || $name === '') {
+				return [$content, $languageContent, $language, $slug];
+			}
+
+			$languageId = (int)($languageContent['language_id'] ?? ComponentBase::$global['language_id'] ?? 0);
+			$site       = \Vvveb\siteSettings(SITE_ID, $languageId ?: false);
+			$siteTitle  = is_array($site['description'] ?? null) ? trim((string)($site['description']['title'] ?? '')) : '';
+
+			$title    = $name;
+			$titleLen = strlen($title);
+
+			if ($titleLen > 70) {
+				$title = \Vvveb\truncateWords($title, 70);
+			} else if ($siteTitle !== '' && ($titleLen + strlen($siteTitle)) < 70) {
+				$title .= ' - ' . $siteTitle;
+			}
+
+			$languageContent['title'] = $title;
+
+			return [$content, $languageContent, $language, $slug];
+		});
 	}
 
 	/*
@@ -1478,6 +1514,10 @@ class EzywebAddons {
 
 		if ($this->settings['category_meta_title']) {
 			$this->categoryMetaTitle();
+		}
+
+		if ($this->settings['product_title_fix']) {
+			$this->productTitleFix();
 		}
 
 		if ($this->settings['region_optional']) {

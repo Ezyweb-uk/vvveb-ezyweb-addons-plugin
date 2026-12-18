@@ -190,7 +190,14 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-category-meta-title" name="settings[category_meta_title]" value="1" data-v-setting-check="category_meta_title">
                     <label class="form-check-label" for="ezy-category-meta-title">Use category meta titles</label>
                   </div>
-                  <small class="text-muted">Category and tag pages use the category's Meta title as the page title, followed by the site title as usual, e.g. "Mk1 Escort Trim - My shop" for the category named Trim. Categories with no meta title keep their name. Vvveb 1.0.9.0 always uses the name and ignores the Meta title field.</small>
+                  <small class="text-muted d-block mb-3">Category and tag pages use the category's Meta title as the page title, followed by the site title as usual, e.g. "Mk1 Escort Trim - My shop" for the category named Trim. Categories with no meta title keep their name. Vvveb 1.0.9.0 always uses the name and ignores the Meta title field.</small>
+
+                  <div class="form-check form-switch">
+                    <input type="hidden" name="settings[product_title_fix]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-product-title-fix" name="settings[product_title_fix]" value="1" data-v-setting-check="product_title_fix">
+                    <label class="form-check-label" for="ezy-product-title-fix">Fix product page titles</label>
+                  </div>
+                  <small class="text-muted">Vvveb 1.0.9.0 adds the site title to product page titles twice ("Tax disc holder - My shop - My shop") and cuts longer ones off part way through the site title. This adds the site title once, only when the title stays under 70 characters, the same as posts and pages. Names over 70 characters are shortened at a word.</small>
                 </div>
               </div>
 

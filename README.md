@@ -84,6 +84,10 @@ need. No core files are changed.
   `<title>` (followed by the site title as usual), e.g. "Mk1 Escort Trim - My shop" for a category named Trim.
   Categories without a meta title keep their name. Vvveb 1.0.9.0 ignores the field. Fix for
   [#555](https://github.com/givanz/Vvveb/issues/555); turn off once core is fixed.
+- **Fix product page titles:** Vvveb 1.0.9.0 adds the site title to product page titles twice ("Tax disc holder -
+  My shop - My shop") and cuts longer titles off part way through the site title ("... Retainer Plates - My"). This
+  adds the site title once, only when the title stays under 70 characters (the rule core uses for posts and pages).
+  Turn off once core is fixed.
 
 ### Shop front fixes
 
@@ -165,6 +169,7 @@ Settings are stored per site. Saving clears the cache and page cache.
 
 - **Category breadcrumbs:** core's `Breadcrumb` component adds only the current category (category pages) or the product's first category (product pages, `CategorySQL::getCategory()` with `limit 1`). The plugin keeps the component's options from its `__construct` event (priority 2000), then on its `results` event follows `taxonomy_item.parent_id` up from that category (current language, loop-guarded, at most 20 levels) and inserts each parent before it, linked with `url('product/category/index', …)` and the same language/absoluteURL options core uses. On product pages it repeats core's category lookup and only changes the trail when the crumb matches it. Other pages are untouched.
 
+- **Product page titles:** `Product::index()` sets the title to the name plus " - " and the site title, then its SEO length check adds the site title again when the result is under 70 characters (`content/post.php` has only the length check). The plugin listens to `index:after` on `Vvveb\Controller\Product\Product`, which passes the language content with the name, and rebuilds the title with the post/page rule: the name, plus " - " and the site title when the name and site title together are under 70 characters; names over 70 characters are shortened at a word.
 - **Category meta titles:** core's `Category::index()` sets `$category['title']` to the name plus " - " and the site title, and `content/category.tpl` (imported by `product/category.tpl`) prints it in `<title>`; `meta_title` is never read. The plugin listens to `index:after` on `Vvveb\Controller\Product\Category` and `Content\Category` (tag controllers extend them and keep their event class), which passes the category as fetched (`SELECT *`, so `meta_title` is there), and replaces the name at the start of the title with the meta title, keeping core's suffix.
 
 - **Admin category trees:** the tree is jquery.nestable. Its expand/collapse buttons (`button[data-action]`) are drawn by `jquery.nestable.css` with the Line Awesome icon font (`content: "\f107"`), which the 1.0.9.0 admin no longer loads, so browsers show a missing-glyph square (or nothing); and the page's `toggleAll()` reads `btn.querySelector("i").className`, but the button now holds an `<svg>`, so it throws. On `module=product/categories` and `content/categories`, `admin/template/category-tree.tpl` appends `admin/assets/category-tree.css` and `.js` inline at the end of `<body>` (after the page script). The CSS draws the arrows as Tabler chevrons with a CSS mask (right when closed, down when open); the JS replaces `window.toggleAll` with one that calls nestable `expandAll` when any category is closed, otherwise `collapseAll`, turns the button's chevron and sets its title. No core files change.
@@ -179,6 +184,7 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
+- **0.23** (2026-12-14): "Fix product page titles".
 - **0.22** (2026-12-09): "Expand and collapse sub-categories" for Products › Categories and Posts › Categories
   in the admin, "Full category path in breadcrumbs" for shop category and product pages, and "Use category meta
   titles".
