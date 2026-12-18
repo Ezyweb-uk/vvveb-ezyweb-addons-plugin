@@ -71,9 +71,9 @@
                   <div class="form-check form-switch mt-3">
                     <input type="hidden" name="settings[order_product_prices]" value="0">
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-order-product-prices" name="settings[order_product_prices]" value="1" data-v-setting-check="order_product_prices">
-                    <label class="form-check-label" for="ezy-order-product-prices">Item prices in order emails and the account order page</label>
+                    <label class="form-check-label" for="ezy-order-product-prices">Item prices in order emails, the account order page and admin order details</label>
                   </div>
-                  <small class="text-muted">Vvveb 1.0.9.0 only gives order emails and the customer's order page each item's tax, so Landing-based order emails show the tax (often £0.00) as the item price. With this on, each item also gets its price and line total (price_formatted, price_tax_formatted, total_formatted, total_tax_formatted). The email template must show total_formatted instead of tax_formatted.</small>
+                  <small class="text-muted">Vvveb 1.0.9.0 only gives order emails and the customer's order page each item's tax, so Landing-based order emails show the tax (often £0.00) as the item price. With this on, each item also gets its price and line total (price_formatted, price_tax_formatted, total_formatted, total_tax_formatted), and Sales › Orders › order details show the item's Unit Price and Total as paid. The email template must show total_formatted instead of tax_formatted. Fix for <a href="https://github.com/givanz/Vvveb/issues/561" target="_blank" rel="noopener">#561</a>.</small>
                 </div>
               </div>
 
@@ -159,7 +159,7 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-page-builder-subfolders" name="settings[page_builder_subfolders]" value="1" data-v-setting-check="page_builder_subfolders">
                     <label class="form-check-label" for="ezy-page-builder-subfolders">Save templates in sub-folders to their own folder</label>
                   </div>
-                  <small class="text-muted">In Vvveb 1.0.9.0, the page builder saves templates two folders deep, such as the order emails in email/order/, one folder up (email/new.html instead of email/order/new.html) and shows "Error saving revision!", so the template itself never changes. Templates that share a name with one a folder up (user/address/edit.html and user/edit.html) are also missing from the list. With this on, they open and save in their own folder and are listed by their full path, e.g. "Order new". Turn off once core is fixed.</small>
+                  <small class="text-muted">In Vvveb 1.0.9.0, the page builder saves templates two folders deep, such as the order emails in email/order/, one folder up (email/new.html instead of email/order/new.html) and shows "Error saving revision!", so the template itself never changes. Templates that share a name with one a folder up (user/address/edit.html and user/edit.html) are also missing from the list. With this on, they open and save in their own folder and are listed by their full path, e.g. "Order new". Fix for <a href="https://github.com/givanz/Vvveb/issues/560" target="_blank" rel="noopener">#560</a>; turn off once core is fixed.</small>
                 </div>
               </div>
 
@@ -295,7 +295,7 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="ezy-address-2-optional" name="settings[address_2_optional]" value="1" data-v-setting-check="address_2_optional">
                     <label class="form-check-label" for="ezy-address-2-optional">Address line 2 optional</label>
                   </div>
-                  <small class="text-muted">Vvveb 1.0.9.0 rejects a checkout with an empty address line 2 ("Billing address address 2 must not be empty"), so customers with no second line have to type something, often the first line again. With this on, line 2 can be left empty in the billing and shipping addresses, and the checkout no longer marks it required.</small>
+                  <small class="text-muted">Vvveb 1.0.9.0 rejects a checkout with an empty address line 2 ("Billing address address 2 must not be empty"), so customers with no second line have to type something, often the first line again. With this on, line 2 can be left empty in the billing and shipping addresses, and the checkout no longer marks it required. Fix for <a href="https://github.com/givanz/Vvveb/issues/562" target="_blank" rel="noopener">#562</a>.</small>
 
                   <div class="form-check form-switch mt-3">
                     <input type="hidden" name="settings[alphabetical_locations]" value="0">

@@ -28,7 +28,7 @@ Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
 Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, item prices in order emails, and an optional address line 2 at checkout.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.26
+Version: 0.27
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -493,6 +493,39 @@ class EzywebAddons {
 	}
 
 	/*
+	 * An order item amount, formatted: price (unit), price_tax (unit with tax), total
+	 * (price x quantity) or total_tax (line total with tax). Order products store price, total
+	 * (price x quantity, no tax) and tax (line tax), as system/cart/cart.php writes them.
+	 * The order SQL (admin/sql/.../order.sql, also used by the front end) selects
+	 * "SELECT *, products.name" with LEFT JOIN product, so `price` comes back as the product's
+	 * current catalogue price; the unit price is worked out from the order's own line total.
+	 */
+	public static function orderProductAmount($product, string $amount): string {
+		if (! is_array($product)) {
+			return '';
+		}
+
+		$quantity = max(1, (float)($product['quantity'] ?? 1));
+		$tax      = (float)($product['tax'] ?? 0);
+		$total    = isset($product['total']) ? (float)$product['total'] : (float)($product['price'] ?? 0) * $quantity;
+		$price    = $total / $quantity;
+
+		$value = match ($amount) {
+			'price'     => $price,
+			'price_tax' => $price + $tax / $quantity,
+			'total'     => $total,
+			default     => $total + $tax,
+		};
+
+		return \Vvveb\System\Cart\Currency::getInstance()->format($value);
+	}
+
+	/* Admin order details: item Unit Price, Total and the price under the name (switch order_product_prices) */
+	private function adminOrderTotals(): void {
+		View::getInstance()->getTemplateEngineInstance()->loadTemplateFile(__DIR__ . '/admin/template/order-totals.tpl');
+	}
+
+	/*
 	 * Order item prices. Core's order component (app/component/order.php, used by the order
 	 * emails and the account order page) only formats the item tax (tax_formatted); Landing's
 	 * email/order/new.html shows that in the price column (£0.00 when there's no tax) and
@@ -507,22 +540,14 @@ class EzywebAddons {
 				return [$results];
 			}
 
-			$currency = \Vvveb\System\Cart\Currency::getInstance();
-
 			foreach ($results['products'] as &$product) {
 				if (! is_array($product)) {
 					continue;
 				}
 
-				$quantity = max(1, (float)($product['quantity'] ?? 1));
-				$price    = (float)($product['price'] ?? 0);
-				$tax      = (float)($product['tax'] ?? 0);
-				$total    = isset($product['total']) ? (float)$product['total'] : $price * $quantity;
-
-				$product['price_formatted']       ??= $currency->format($price);
-				$product['price_tax_formatted']   ??= $currency->format($price + $tax / $quantity);
-				$product['total_formatted']       ??= $currency->format($total);
-				$product['total_tax_formatted']   ??= $currency->format($total + $tax);
+				foreach (['price', 'price_tax', 'total', 'total_tax'] as $amount) {
+					$product[$amount . '_formatted'] ??= self::orderProductAmount($product, $amount);
+				}
 			}
 
 			unset($product);
@@ -1668,6 +1693,10 @@ class EzywebAddons {
 
 		if ($module == 'order/order' && $this->settings['order_sku']) {
 			$this->orderSku();
+		}
+
+		if ($module == 'order/order' && $this->settings['order_product_prices']) {
+			$this->adminOrderTotals();
 		}
 
 		if ($module == 'product/products') {

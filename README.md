@@ -32,16 +32,18 @@ need. No core files are changed.
   button that opens a category's sub-categories as an empty square (its icon font is missing), and the expand all
   button above the list does nothing. With this on, the square becomes an arrow and the button expands or collapses
   the whole list. Fix for [#552](https://github.com/givanz/Vvveb/issues/552); turn off once core is fixed.
-- **Item prices in order emails and the account order page:** Vvveb 1.0.9.0's order component only formats each
+- **Item prices in order emails, the account order page and admin order details:** Vvveb 1.0.9.0's order component only formats each
   item's tax, so Landing's order email shows the tax (often £0.00) in the price column, and the account order page's
   price fields are empty. With this on, each item also gets `price_formatted`, `price_tax_formatted`,
-  `total_formatted` and `total_tax_formatted`. In the theme's `email/order/new.html` (and `new.txt.html`) change
-  `data-v-order-product-tax_formatted` to `data-v-order-product-total_formatted`.
+  `total_formatted` and `total_tax_formatted`, worked out from the order's own line total (the order query returns the
+  product's current catalogue price as `price`). In the theme's `email/order/new.html` (and `new.txt.html`) change
+  `data-v-order-product-tax_formatted` to `data-v-order-product-total_formatted`. Admin order details also show the
+  correct Unit Price, Total and price under the name. Fix for [#561](https://github.com/givanz/Vvveb/issues/561).
 - **Save templates in sub-folders to their own folder:** in Vvveb 1.0.9.0, the page builder saves templates two
   folders deep, such as the order emails in `email/order/`, one folder up (`email/new.html` instead of
   `email/order/new.html`) with "Error saving revision!", so the template never changes. Templates that share a name
   with one a folder up (`user/address/edit.html` and `user/edit.html`) are missing from the list. With this on,
-  they open and save in their own folder. Turn off once core is fixed.
+  they open and save in their own folder. Fix for [#560](https://github.com/givanz/Vvveb/issues/560); turn off once core is fixed.
 
 ### Shop listings and search
 
@@ -77,7 +79,8 @@ need. No core files are changed.
 - **Region only required when the country has regions:** customers from countries without (active) regions, such
   as Jersey, Gibraltar or Singapore, can place an order; Vvveb 1.0.9.0 always requires a region.
 - **Address line 2 optional:** Vvveb 1.0.9.0 rejects a checkout with an empty address line 2, so customers with no
-  second line type something (often line 1 again). With this on, line 2 can be left empty.
+  second line type something (often line 1 again). With this on, line 2 can be left empty. Fix for
+  [#562](https://github.com/givanz/Vvveb/issues/562).
 - **Countries and regions in alphabetical order:** Vvveb lists them by id, so later additions are out of order (e.g.
   County Antrim to County Tyrone after Wrexham). Sorts them by name (ignoring case and accents) on the checkout and
   account address forms, including the regions loaded when the country changes.
@@ -182,7 +185,7 @@ Settings are stored per site. Saving clears the cache and page cache.
 - **Category breadcrumbs:** core's `Breadcrumb` component adds only the current category (category pages) or the product's first category (product pages, `CategorySQL::getCategory()` with `limit 1`). The plugin keeps the component's options from its `__construct` event (priority 2000), then on its `results` event follows `taxonomy_item.parent_id` up from that category (current language, loop-guarded, at most 20 levels) and inserts each parent before it, linked with `url('product/category/index', …)` and the same language/absoluteURL options core uses. On product pages it repeats core's category lookup and only changes the trail when the crumb matches it. Other pages are untouched.
 
 - **Address line 2 optional:** core `app/validate/checkout_billing.php` / `checkout_shipping.php` require `address_2` not empty; the Validator has no hook, reports a missing field as empty, and `notEmpty` only rejects `''`, `false` and `null`. On the checkout POST (`Vvveb\Controller\Base` `init:after`, before the controller validates) an empty line 2 becomes a single space, and on `Vvveb\Controller\Checkout\Checkout` `add` (just before the order is saved) a blank line 2 is saved as an empty string. The form is redrawn from `$_POST`, so it stays empty. `app/template/address-2-optional.tpl` removes `required` from `#billing_address_2` and `#shipping_shipping_address_2` (Landing's ids).
-- **Order item prices:** listens to `results` on `Vvveb\Component\Order` (`app/component/order.php`, fired at the end of `results()`; front end and admin, since status-change emails can be sent from the admin) and adds the four formatted values to every item where they aren't set. Order products store `price` (unit), `total` (price × quantity, no tax) and `tax` (line tax), as `system/cart/cart.php` writes them.
+- **Order item prices:** listens to `results` on `Vvveb\Component\Order` (`app/component/order.php`, fired at the end of `results()`; front end and admin, since status-change emails can be sent from the admin) and adds the four formatted values to every item where they aren't set. Order products store `price` (unit), `total` (price × quantity, no tax) and `tax` (line tax), as `system/cart/cart.php` writes them. The unit price is `total / quantity`, because the order SQL (`SELECT *, products.name … LEFT JOIN product`) returns the product's current `price`. On admin `order/order`, `admin/template/order-totals.tpl` replaces the item Unit Price (`.unit-price`), Total (`.total`, bound to `tax_formatted` in the admin template) and the price under the name (`.price`, `price_tax_formatted`, never set).
 - **Page builder sub-folders:** core `getTemplateList()` (`system/functions/themes.php`) gives each template its top folder and bare file name (`folder` "email", `filename` "new.html" for `email/order/new.html`), and the page builder's `save()` writes to `folder/filename`; `backup()` finds no file there, hence "Error saving revision!". Names are `folder-file`, so deeper templates with the same file name as one a folder up are overwritten in the list. On `module=editor/page-builder` the plugin listens to `loadTemplateList` on `Vvveb\Controller\Editor\PageBuilder` (fired after the cached list is read), removes the entries of files two folders deep and adds them again from a glob of the theme folder, with `filename` relative to the top folder (`order/new.html`) and the name and title from the whole path (`email-order-new`, "Order new"). The top `folder` stays, so the file tree is unchanged. This is the same data as the core fix, so the switch does no harm once core is fixed.
 - **Product page titles:** `Product::index()` sets the title to the name plus " - " and the site title, then its SEO length check adds the site title again when the result is under 70 characters (`content/post.php` has only the length check). The plugin listens to `index:after` on `Vvveb\Controller\Product\Product`, which passes the language content with the name, and rebuilds the title with the post/page rule: the name, plus " - " and the site title when the name and site title together are under 70 characters; names over 70 characters are shortened at a word.
 - **Category meta titles:** core's `Category::index()` sets `$category['title']` to the name plus " - " and the site title, and `content/category.tpl` (imported by `product/category.tpl`) prints it in `<title>`; `meta_title` is never read. The plugin listens to `index:after` on `Vvveb\Controller\Product\Category` and `Content\Category` (tag controllers extend them and keep their event class), which passes the category as fetched (`SELECT *`, so `meta_title` is there), and replaces the name at the start of the title with the meta title, keeping core's suffix.
@@ -199,6 +202,7 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
+- **0.27** (2026-12-18): item prices on the admin order details page; prices from the order's line totals.
 - **0.26** (2026-12-18): "Address line 2 optional".
 - **0.25** (2026-12-18): "Item prices in order emails and the account order page".
 - **0.24** (2026-12-18): "Save templates in sub-folders to their own folder" for the page builder.
