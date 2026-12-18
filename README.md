@@ -32,6 +32,11 @@ need. No core files are changed.
   button that opens a category's sub-categories as an empty square (its icon font is missing), and the expand all
   button above the list does nothing. With this on, the square becomes an arrow and the button expands or collapses
   the whole list. Fix for [#552](https://github.com/givanz/Vvveb/issues/552); turn off once core is fixed.
+- **Save templates in sub-folders to their own folder:** in Vvveb 1.0.9.0, the page builder saves templates two
+  folders deep, such as the order emails in `email/order/`, one folder up (`email/new.html` instead of
+  `email/order/new.html`) with "Error saving revision!", so the template never changes. Templates that share a name
+  with one a folder up (`user/address/edit.html` and `user/edit.html`) are missing from the list. With this on,
+  they open and save in their own folder. Turn off once core is fixed.
 
 ### Shop listings and search
 
@@ -169,6 +174,7 @@ Settings are stored per site. Saving clears the cache and page cache.
 
 - **Category breadcrumbs:** core's `Breadcrumb` component adds only the current category (category pages) or the product's first category (product pages, `CategorySQL::getCategory()` with `limit 1`). The plugin keeps the component's options from its `__construct` event (priority 2000), then on its `results` event follows `taxonomy_item.parent_id` up from that category (current language, loop-guarded, at most 20 levels) and inserts each parent before it, linked with `url('product/category/index', …)` and the same language/absoluteURL options core uses. On product pages it repeats core's category lookup and only changes the trail when the crumb matches it. Other pages are untouched.
 
+- **Page builder sub-folders:** core `getTemplateList()` (`system/functions/themes.php`) gives each template its top folder and bare file name (`folder` "email", `filename` "new.html" for `email/order/new.html`), and the page builder's `save()` writes to `folder/filename`; `backup()` finds no file there, hence "Error saving revision!". Names are `folder-file`, so deeper templates with the same file name as one a folder up are overwritten in the list. On `module=editor/page-builder` the plugin listens to `loadTemplateList` on `Vvveb\Controller\Editor\PageBuilder` (fired after the cached list is read), removes the entries of files two folders deep and adds them again from a glob of the theme folder, with `filename` relative to the top folder (`order/new.html`) and the name and title from the whole path (`email-order-new`, "Order new"). The top `folder` stays, so the file tree is unchanged. This is the same data as the core fix, so the switch does no harm once core is fixed.
 - **Product page titles:** `Product::index()` sets the title to the name plus " - " and the site title, then its SEO length check adds the site title again when the result is under 70 characters (`content/post.php` has only the length check). The plugin listens to `index:after` on `Vvveb\Controller\Product\Product`, which passes the language content with the name, and rebuilds the title with the post/page rule: the name, plus " - " and the site title when the name and site title together are under 70 characters; names over 70 characters are shortened at a word.
 - **Category meta titles:** core's `Category::index()` sets `$category['title']` to the name plus " - " and the site title, and `content/category.tpl` (imported by `product/category.tpl`) prints it in `<title>`; `meta_title` is never read. The plugin listens to `index:after` on `Vvveb\Controller\Product\Category` and `Content\Category` (tag controllers extend them and keep their event class), which passes the category as fetched (`SELECT *`, so `meta_title` is there), and replaces the name at the start of the title with the meta title, keeping core's suffix.
 
@@ -184,6 +190,7 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
+- **0.24** (2026-12-18): "Save templates in sub-folders to their own folder" for the page builder.
 - **0.23** (2026-12-14): "Fix product page titles".
 - **0.22** (2026-12-09): "Expand and collapse sub-categories" for Products › Categories and Posts › Categories
   in the admin, "Full category path in breadcrumbs" for shop category and product pages, and "Use category meta

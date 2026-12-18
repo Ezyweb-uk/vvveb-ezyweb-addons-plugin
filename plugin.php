@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, and product page titles without a repeated site title.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, and page builder saves of templates two folders deep (such as the order emails) to their own folder.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.23
+Version: 0.24
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -79,6 +79,7 @@ class EzywebAddons {
 		'category_breadcrumb'    => 0, //shop category and product page breadcrumbs include the parent categories
 		'category_meta_title'    => 0, //category and tag pages use the meta title (when filled in) for the page <title>
 		'product_title_fix'      => 0, //product page <title>: the site title once, only when it fits (1.0.9.0 adds it twice)
+		'page_builder_subfolders' => 0, //page builder: templates two folders deep (email/order/new.html) open and save in their own folder
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -437,6 +438,83 @@ class EzywebAddons {
 		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
 			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
 		}
+	}
+
+	/*
+	 * Page builder templates two folders deep (email/order/new.html, user/address/edit.html).
+	 * Core getTemplateList() keeps only the top folder and the bare file name (folder "email",
+	 * filename "new.html"), and the page builder saves to folder/filename, so saving
+	 * email/order/new.html writes a new email/new.html and leaves the template unchanged.
+	 * Names are "folder-file", so user/address/edit.html and user/edit.html share "user-edit"
+	 * and the deeper one is missing from the list. The list is rebuilt for those files on
+	 * PageBuilder loadTemplateList (fired after the cached list is read): filename relative to
+	 * the top folder ("order/new.html"), name and title from the whole path. Same result as the
+	 * core themes.php fix, so harmless once core is fixed.
+	 */
+	const PAGE_BUILDER_SKIP_FOLDERS = ['src', 'source', 'backup', 'sections', 'blocks', 'inputs', 'css', 'scss', 'screenshots', 'locale', 'node_modules'];
+
+	private function pageBuilderSubfolders(Request $request): void {
+		Event::on('Vvveb\\Controller\\Editor\\PageBuilder', 'loadTemplateList', __CLASS__ . 'pagebuilder', function ($pages) use ($request) {
+			if (! is_array($pages)) {
+				return [$pages];
+			}
+
+			$theme = '';
+
+			foreach ($pages as $page) {
+				if (is_array($page) && preg_match('@/themes/([^/?]+)/@', (string)($page['url'] ?? ''), $match)) {
+					$theme = $match[1];
+
+					break;
+				}
+			}
+
+			if (! $theme) {
+				$theme = (string)($request->get['theme'] ?? '');
+			}
+
+			$theme = \Vvveb\sanitizeFileName($theme);
+
+			if (! $theme || ! is_dir(DIR_THEMES . $theme)) {
+				return [$pages];
+			}
+
+			$themeUrl = PUBLIC_PATH . 'themes/' . $theme . '/';
+			$files    = glob(DIR_THEMES . $theme . DS . '*' . DS . '*' . DS . '*.html') ?: [];
+
+			//drop core's entries for these files (wrong filename, names that clash), then add them again
+			foreach ($pages as $key => $page) {
+				if (is_array($page) && substr_count((string)($page['file'] ?? ''), '/') >= 2 && ($page['url'] ?? '') === $themeUrl . $page['file']) {
+					unset($pages[$key]);
+				}
+			}
+
+			foreach ($files as $path) {
+				$file   = str_replace('\\', '/', substr($path, strlen(DIR_THEMES . $theme . DS)));
+				$folder = strstr($file, '/', true);
+
+				if (in_array($folder, self::PAGE_BUILDER_SKIP_FOLDERS)) {
+					continue;
+				}
+
+				$filename = substr($file, strlen($folder) + 1);
+				$name     = str_replace('/', '-', str_replace('.html', '', $file));
+				$title    = str_replace('index', 'home', str_replace('/', '-', str_replace('.html', '', $filename)));
+
+				$pages[$name] = [
+					'name'        => $name,
+					'filename'    => $filename,
+					'file'        => $file,
+					'url'         => $themeUrl . $file,
+					'title'       => \Vvveb\humanReadable($title),
+					'folder'      => $folder,
+					'description' => '',
+					'global'      => false,
+				];
+			}
+
+			return [$pages];
+		});
 	}
 
 	/*
@@ -1486,6 +1564,10 @@ class EzywebAddons {
 
 		if (in_array($module, self::CATEGORY_TREE_MODULES) && $this->settings['admin_category_tree']) {
 			$this->categoryTree();
+		}
+
+		if ($module == 'editor/page-builder' && $this->settings['page_builder_subfolders']) {
+			$this->pageBuilderSubfolders($request);
 		}
 
 		if ($module == 'order/order' && $this->settings['order_sku']) {

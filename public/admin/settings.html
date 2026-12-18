@@ -147,6 +147,18 @@
 
               <div class="feature card mb-3">
                 <div class="card-body">
+                  <h6 class="card-title">Page builder</h6>
+                  <div class="form-check form-switch">
+                    <input type="hidden" name="settings[page_builder_subfolders]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-page-builder-subfolders" name="settings[page_builder_subfolders]" value="1" data-v-setting-check="page_builder_subfolders">
+                    <label class="form-check-label" for="ezy-page-builder-subfolders">Save templates in sub-folders to their own folder</label>
+                  </div>
+                  <small class="text-muted">In Vvveb 1.0.9.0, the page builder saves templates two folders deep, such as the order emails in email/order/, one folder up (email/new.html instead of email/order/new.html) and shows "Error saving revision!", so the template itself never changes. Templates that share a name with one a folder up (user/address/edit.html and user/edit.html) are also missing from the list. With this on, they open and save in their own folder and are listed by their full path, e.g. "Order new". Turn off once core is fixed.</small>
+                </div>
+              </div>
+
+              <div class="feature card mb-3">
+                <div class="card-body">
                   <h6 class="card-title">Shop listings</h6>
                   <label class="form-label" for="ezy-shop-limit">Products per page on shop, category, tag, manufacturer and vendor pages</label>
                   <input class="form-control" type="number" min="0" max="100" step="1" id="ezy-shop-limit" name="settings[shop_products_limit]" data-v-setting="shop_products_limit">

@@ -64,6 +64,7 @@ class Settings extends Base {
 				'category_breadcrumb'   => empty($post['category_breadcrumb']) ? 0 : 1,
 				'category_meta_title'   => empty($post['category_meta_title']) ? 0 : 1,
 				'product_title_fix'     => empty($post['product_title_fix']) ? 0 : 1,
+				'page_builder_subfolders' => empty($post['page_builder_subfolders']) ? 0 : 1,
 			];
 
 			foreach ($settings as $key => $value) {
