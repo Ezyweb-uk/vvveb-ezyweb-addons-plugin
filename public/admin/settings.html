@@ -68,6 +68,12 @@
                     <label class="form-check-label" for="ezy-order-sku">Show product SKU on order details</label>
                   </div>
                   <small class="text-muted">Shown under each product name in Sales › Orders › order details. The SKU is read from the product, so a product's current SKU is shown.</small>
+                  <div class="form-check form-switch mt-3">
+                    <input type="hidden" name="settings[order_product_prices]" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="ezy-order-product-prices" name="settings[order_product_prices]" value="1" data-v-setting-check="order_product_prices">
+                    <label class="form-check-label" for="ezy-order-product-prices">Item prices in order emails and the account order page</label>
+                  </div>
+                  <small class="text-muted">Vvveb 1.0.9.0 only gives order emails and the customer's order page each item's tax, so Landing-based order emails show the tax (often £0.00) as the item price. With this on, each item also gets its price and line total (price_formatted, price_tax_formatted, total_formatted, total_tax_formatted). The email template must show total_formatted instead of tax_formatted.</small>
                 </div>
               </div>
 

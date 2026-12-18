@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, and page builder saves of templates two folders deep (such as the order emails) to their own folder.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, and item prices in order emails.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.24
+Version: 0.25
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -80,6 +80,7 @@ class EzywebAddons {
 		'category_meta_title'    => 0, //category and tag pages use the meta title (when filled in) for the page <title>
 		'product_title_fix'      => 0, //product page <title>: the site title once, only when it fits (1.0.9.0 adds it twice)
 		'page_builder_subfolders' => 0, //page builder: templates two folders deep (email/order/new.html) open and save in their own folder
+		'order_product_prices'    => 0, //order emails and account order page: formatted item prices (core only formats the item tax)
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -438,6 +439,45 @@ class EzywebAddons {
 		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
 			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
 		}
+	}
+
+	/*
+	 * Order item prices. Core's order component (app/component/order.php, used by the order
+	 * emails and the account order page) only formats the item tax (tax_formatted); Landing's
+	 * email/order/new.html shows that in the price column (£0.00 when there's no tax) and
+	 * user/orders/order.html reads price_formatted and price_tax_formatted, which are never set.
+	 * On the component's results event every item gets price_formatted, price_tax_formatted
+	 * (unit price, unit price with tax), total_formatted and total_tax_formatted (line total,
+	 * line total with tax). Order product total = price x quantity, tax = line tax (system/cart).
+	 */
+	private function orderProductPrices(): void {
+		Event::on('Vvveb\\Component\\Order', 'results', __CLASS__ . 'orderprices', function ($results) {
+			if (! is_array($results) || empty($results['products']) || ! is_array($results['products'])) {
+				return [$results];
+			}
+
+			$currency = \Vvveb\System\Cart\Currency::getInstance();
+
+			foreach ($results['products'] as &$product) {
+				if (! is_array($product)) {
+					continue;
+				}
+
+				$quantity = max(1, (float)($product['quantity'] ?? 1));
+				$price    = (float)($product['price'] ?? 0);
+				$tax      = (float)($product['tax'] ?? 0);
+				$total    = isset($product['total']) ? (float)$product['total'] : $price * $quantity;
+
+				$product['price_formatted']       ??= $currency->format($price);
+				$product['price_tax_formatted']   ??= $currency->format($price + $tax / $quantity);
+				$product['total_formatted']       ??= $currency->format($total);
+				$product['total_tax_formatted']   ??= $currency->format($total + $tax);
+			}
+
+			unset($product);
+
+			return [$results];
+		});
 	}
 
 	/*
@@ -1562,6 +1602,11 @@ class EzywebAddons {
 			$this->adminAccessGuard();
 		}
 
+		if ($this->settings['order_product_prices']) {
+			//order emails sent from the admin (order status changes) use the same component
+			$this->orderProductPrices();
+		}
+
 		if (in_array($module, self::CATEGORY_TREE_MODULES) && $this->settings['admin_category_tree']) {
 			$this->categoryTree();
 		}
@@ -1600,6 +1645,10 @@ class EzywebAddons {
 
 		if ($this->settings['product_title_fix']) {
 			$this->productTitleFix();
+		}
+
+		if ($this->settings['order_product_prices']) {
+			$this->orderProductPrices();
 		}
 
 		if ($this->settings['region_optional']) {
