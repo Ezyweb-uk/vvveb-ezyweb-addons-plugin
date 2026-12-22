@@ -25,10 +25,10 @@ Name: Ezyweb Addons
 Slug: ezyweb-addons
 Category: tools
 Url: https://github.com/Ezyweb-uk/vvveb-ezyweb-addons-plugin
-Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, item prices in order emails, and an optional address line 2 at checkout.
+Description: Small admin and shop adjustments: SKU on admin order details, products per page in admin Products, products per page on shop listings, SKU in admin Products list, default language redirect, canonical tag, add to cart popup fix, blocking out-of-stock or disabled products from the cart, partial matches in the admin Products filters, product results in the shop search, shop search on part of a SKU or model, saving status, price and other fields of products and posts created by other admins, protecting admin site access and status, alphabetical countries and regions at checkout, working expand and collapse buttons on admin category trees, parent categories in shop breadcrumbs, category meta titles as page titles, product page titles without a repeated site title, page builder saves of templates two folders deep (such as the order emails) to their own folder, item prices in order emails, an optional address line 2 at checkout, and alt text on product page images.
 Author: Ezyweb.uk
 Author url: https://ezyweb.uk
-Version: 0.27
+Version: 0.28
 Thumb: ezyweb-addons-e.svg
 Settings: /admin/index.php?module=plugins/ezyweb-addons/settings
 */
@@ -82,6 +82,7 @@ class EzywebAddons {
 		'page_builder_subfolders' => 0, //page builder: templates two folders deep (email/order/new.html) open and save in their own folder
 		'order_product_prices'    => 0, //order emails and account order page: formatted item prices (core only formats the item tax)
 		'address_2_optional'      => 0, //checkout: address line 2 may be left empty (core requires it)
+		'product_image_alt'       => 0, //product page gallery images and thumbnails get the product name as alt (core leaves it empty)
 	];
 
 	//session key for stock messages that must survive a redirect (eg. buy now -> empty checkout -> cart)
@@ -440,6 +441,19 @@ class EzywebAddons {
 		foreach (['Vvveb\\Controller\\Product\\Category', 'Vvveb\\Controller\\Content\\Category'] as $class) {
 			Event::on($class, 'index:after', __CLASS__ . 'metatitle', $fix);
 		}
+	}
+
+	/*
+	 * Product image alt text (switch product_image_alt). Core's components/product.tpl only sets
+	 * the src of the product page gallery images and thumbnails, so their alt stays empty
+	 * (the products component used by listings already sets alt from the name).
+	 */
+	private function productImageAlt(): void {
+		Event::on('Vvveb\\System\\Core\\View', 'compile:after', __CLASS__ . 'imagealt', function ($template, $filename, $tplFile, $templateEngine, $view) {
+			$templateEngine->loadTemplateFile(__DIR__ . '/app/template/product-image-alt.tpl');
+
+			return [$template, $filename, $tplFile, $templateEngine, $view];
+		}, 2000);
 	}
 
 	/*
@@ -1737,6 +1751,10 @@ class EzywebAddons {
 
 		if ($this->settings['address_2_optional']) {
 			$this->address2Optional();
+		}
+
+		if ($this->settings['product_image_alt']) {
+			$this->productImageAlt();
 		}
 
 		if ($this->settings['alphabetical_locations']) {
