@@ -104,7 +104,8 @@ need. No core files are changed.
   adds the site title once, only when the title stays under 70 characters (the rule core uses for posts and pages).
   Turn off once core is fixed.
 - **Product image alt text:** the main image, the other gallery images and the thumbnails on the product page get the
-  product name as alt text. Vvveb 1.0.9.0 leaves them empty, although shop listings already use the name.
+  product name as alt text. Vvveb 1.0.9.0 leaves them empty, although shop listings already use the name. Fix for
+  [#563](https://github.com/givanz/Vvveb/issues/563); turn off once core is fixed.
 
 ### Shop front fixes
 
@@ -205,7 +206,7 @@ Add a default to `EzywebAddons::DEFAULTS`, a field to `public/admin/settings.htm
 
 ## Version history
 
-- **0.28** (2026-12-22): "Product image alt text".
+- **0.28** (2026-12-22): "Product image alt text" ([#563](https://github.com/givanz/Vvveb/issues/563)).
 - **0.27** (2026-12-18): item prices on the admin order details page; prices from the order's line totals.
 - **0.26** (2026-12-18): "Address line 2 optional".
 - **0.25** (2026-12-18): "Item prices in order emails and the account order page".
